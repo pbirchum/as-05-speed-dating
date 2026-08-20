@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rubric Speed-Dating — AS-05</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#1a2030; --panel2:#232a3d; --text:#e6ecff;
+    --muted:#9aa3bd; --accent:#5da8ff; --accent2:#79ffcf; --border:#2a3348;
+    --warn:#ffb454;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  body{background:var(--bg);color:var(--text);padding:24px;min-height:100vh;}
+  .wrap{max-width:900px;margin:0 auto;}
+  .kicker{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--accent);font-weight:600;margin-bottom:8px;}
+  h1{font-size:22px;margin-bottom:8px;}
+  .intro{color:var(--muted);font-size:14px;margin-bottom:20px;line-height:1.5;}
+  .progress{display:flex;gap:6px;margin-bottom:24px;}
+  .dot{flex:1;height:4px;background:var(--border);border-radius:2px;}
+  .dot.active{background:var(--accent);}
+  .dot.done{background:var(--accent2);}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px;margin-bottom:16px;}
+  .rubric-title{font-size:18px;font-weight:600;margin-bottom:4px;color:var(--accent2);}
+  .rubric-context{color:var(--muted);font-size:13px;margin-bottom:16px;font-style:italic;}
+  .criteria{background:var(--panel2);border-radius:10px;padding:14px 18px;margin-bottom:8px;font-size:14px;line-height:1.5;}
+  .crit-label{color:var(--accent);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+  .rating-block{margin-top:20px;padding-top:20px;border-top:1px solid var(--border);}
+  .rating-label{font-size:13px;color:var(--muted);margin-bottom:8px;font-weight:500;}
+  .stars{display:flex;gap:8px;margin-bottom:16px;}
+  .star{width:36px;height:36px;background:var(--panel2);border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;font-weight:600;color:var(--muted);transition:all .15s;}
+  .star:hover{border-color:var(--accent);}
+  .star.selected{background:var(--accent);color:#0a1020;border-color:var(--accent);}
+  textarea{width:100%;background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:12px;color:var(--text);font-size:14px;resize:vertical;min-height:70px;}
+  textarea:focus{outline:none;border-color:var(--accent);}
+  .nav{display:flex;justify-content:space-between;gap:12px;margin-top:20px;}
+  button{background:var(--accent);color:#0a1020;border:none;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;}
+  button.ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  .summary{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:28px;}
+  .summary h2{font-size:20px;margin-bottom:12px;color:var(--accent2);}
+  .summary p{color:var(--muted);line-height:1.6;margin-bottom:16px;}
+  .steal-list{background:var(--panel2);border-radius:10px;padding:16px;margin-bottom:16px;}
+  .steal-list h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--accent);margin-bottom:10px;}
+  .steal-item{padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;line-height:1.4;}
+  .steal-item:last-child{border-bottom:none;}
+  .steal-item .from{color:var(--muted);font-size:12px;}
+  .copy-btn{margin-top:12px;background:var(--accent2);}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">CORE ACTIVITY · 25–30 MINUTES</div>
+  <h1>Rubric Speed-Dating</h1>
+  <p class="intro">Six rubrics, one for each Optima VR assessment type you just saw in the overview video. Spend ~4 minutes with each. Rate it, then write one line you'd steal for your own. At the end you'll see your full "steal list" ready to paste into your Franken-Rubric on the next page.</p>
+
+  <div class="progress" id="progress"></div>
+  <div id="main"></div>
+</div>
+
+<script>
+/* =================================================================
+   Six rubrics — one per Optima assessment type from the overview
+   video (transcripts: browser, screenshots/export, build-and-return,
+   pinboards, custom pinboards, 2D video recording). Criteria are
+   grounded in the specific affordances shown in each transcript.
+   ================================================================= */
+const FIREBASE_CONFIG = null;  // paste Firestore config to enable peer sharing
+const PAGE_ID = "as05-speed-dating";
+
+const RUBRICS = [
+  {
+    title: "Rubric 1 — Browser Assessment (Canvas-in-VR)",
+    context: "Assessment type: students complete a Canvas assignment inside Optima using the shared browser (teacher bookmarks the Canvas login, opens a shared browser panel, students log in and work — optionally moving it to their personal browser). Best for: text-box quizzes, short-response tasks, or any Canvas assignment the class does side-by-side with a VR activity.",
+    criteria: [
+      {label: "Task Completion", text: "Student logs into Canvas from the shared browser (or copies to personal browser), submits the assigned work directly from the headset, and confirms the submission appears in Canvas — not left half-done in the browser panel."},
+      {label: "Response Quality", text: "Written responses in Canvas show the same depth and evidence you would expect on a laptop; the fact that they were typed in VR doesn't degrade the thinking."},
+      {label: "Broadcast Discipline", text: "When asked to 'Broadcast to Room' for a spot-check, student surfaces their screen quickly and returns to work without derailing peers — no hiding, no fake broadcast, no scrolling to a different tab."},
+    ],
+  },
+  {
+    title: "Rubric 2 — Screenshots & Export (2D capture of 3D work)",
+    context: "Assessment type: students capture 2D screenshots of their 3D VR work by pressing and holding both blue menu buttons, then export the picture from the Files tab in the desktop portal into Canvas. Best for: any activity where the final artifact is a 3D build (a sculpture, a model, a scene) but you need a gradeable 2D deliverable in Canvas.",
+    criteria: [
+      {label: "Framing & Angle", text: "Screenshot(s) are framed so the graded features of the 3D work are actually visible — foreground clear, key elements not clipped or hidden behind other objects, more than one angle when a single view can't show the whole build."},
+      {label: "Attribution", text: "The exported file is clearly tied to the student — either renamed on the Files tab before download, or the student is visible in the shot, or the filename convention is honored — so the teacher opening a folder of screenshots knows whose work is whose."},
+      {label: "Submission Loop", text: "Student completes the full chain — capture in VR → export to Optima Drive → download from Files tab → upload to the Canvas assignment — so the artifact actually lands in the gradebook, not stuck on the Optima Drive."},
+    ],
+  },
+  {
+    title: "Rubric 3 — Build & Return (teacher grades in 3D, later)",
+    context: "Assessment type: each class period gets a duplicate of the room (Period 1, Period 2, Period 3, Period 4). Students build their work in-place; you return to each room after class to grade the work in its full 3D form, optionally leaving a sticky-note critique next to each piece. Best for: sculpture, model-building, spatial storytelling, multi-day projects that persist across periods.",
+    criteria: [
+      {label: "Name on the Work", text: "Student places a clear name label on or beside their build — the single non-negotiable, because a nameless 3D object in a shared room can't be graded. If it's not labeled, it's not turned in."},
+      {label: "Build Quality (in 3D)", text: "The build meets the assignment's criteria when viewed as a 3D object — proportion, structure, use of space, and detail hold up from multiple angles, not just the one the student was standing at while building."},
+      {label: "Response to Critique", text: "On multi-day projects, student visibly incorporates the teacher's sticky-note critique from the previous session — the next visit shows evidence they read it and revised, not that they ignored it or started over."},
+    ],
+  },
+  {
+    title: "Rubric 4 — Pinboards (curate + export as PNG)",
+    context: "Assessment type: students use Optima's pinboard tool to pin sticky notes, pictures, videos, and 3D objects to a board, then export each board as a PNG to their Optima Drive and turn it into Canvas. Best for: multi-page 'books,' storyboards, claim-and-evidence boards, group synthesis tasks where each pinboard is one deliverable.",
+    criteria: [
+      {label: "Purposeful Pinning", text: "What gets pinned is on-task and mixes modes intentionally — sticky notes for reasoning, images for evidence, 3D objects when the object itself is the point — rather than a wall of one thing or filler pinned to look full."},
+      {label: "Legibility on Export", text: "Board is arranged so the exported PNG reads clearly — nothing critical bleeds off the edge in a way that loses meaning, sticky notes aren't stacked on top of each other, text on the board is readable at export resolution."},
+      {label: "Export Discipline", text: "Student points at empty pinboard space (not at a sticky note), exports as PNG to Optima Drive, downloads from the Files tab, unzips if multiple boards were downloaded together, and turns each image into Canvas — so what you grade is what they built."},
+    ],
+  },
+  {
+    title: "Rubric 5 — Custom Pinboards (make-any-picture pinnable)",
+    context: "Assessment type: student takes a normal picture (a map, a diagram, an artwork, a graphic organizer, a worksheet PNG), points at it, and uses the context menu to 'Make Pinnable.' Now they can pin sticky notes, images, and 3D objects directly onto it, then export the annotated picture. Best for: annotation on primary sources, labeling diagrams, graphic organizers, close-reading tasks where the underlying image matters.",
+    criteria: [
+      {label: "Choice of Base Image", text: "The base image the student made pinnable is the right substrate for the task — a map for a geography task, the actual diagram for a biology label, the primary source for a history annotation — not a generic background."},
+      {label: "Annotation Precision", text: "Pins land in the correct spatial location on the base image — labels are on the actual feature they name, not floating vaguely nearby — and the underlying image remains readable through the pins."},
+      {label: "Reasoning in the Notes", text: "Sticky notes carry the student's thinking, not just labels — a note by the mitochondria explains what it does or why it matters here, not just the word 'mitochondria.'"},
+    ],
+  },
+  {
+    title: "Rubric 6 — 2D Video Recording (narrated walkthrough)",
+    context: "Assessment type: student records a 2D video of themselves narrating and walking through their VR work — explaining what they built, why, and how it addresses the prompt — then submits the video file to Canvas. Best for: any task where the process matters as much as the product, or where you want the student to defend their build in their own words.",
+    criteria: [
+      {label: "Narration Clarity", text: "Student explains what they built and why in clear, audible narration — not mumbling through it, not silent — and the narration teaches the grader through the work, doesn't just describe what's already on screen."},
+      {label: "Camera Path", text: "Student moves through the VR space deliberately — steady framing, no disorienting swings, the important thing is on screen when it's being named — so a grader can follow the tour without motion sickness."},
+      {label: "Defense of Choices", text: "At least once, student names a design choice they made and explains why — 'I put the ribosomes here because…' — showing the video is a defense of the work, not just a demo of it."},
+    ],
+  },
+];
+
+const PROMPT_LABELS = ["Clarity (would a student know what 'good' looks like?)", "Actionability (could you use this Monday?)", "Spatial-Nativeness (does it use what VR does differently?)"];
+
+/* ============ APP LOGIC ============ */
+let state = {
+  idx: 0,
+  scores: RUBRICS.map(() => ({clarity:0, action:0, spatial:0, steal:""})),
+};
+
+const progressEl = document.getElementById("progress");
+const mainEl = document.getElementById("main");
+
+function renderProgress(){
+  progressEl.innerHTML = "";
+  for(let i=0;i<RUBRICS.length;i++){
+    const d = document.createElement("div");
+    d.className = "dot" + (i===state.idx?" active":i<state.idx?" done":"");
+    progressEl.appendChild(d);
+  }
+}
+
+function renderRubric(){
+  const r = RUBRICS[state.idx];
+  const s = state.scores[state.idx];
+  const critHtml = r.criteria.map(c => `
+    <div class="criteria">
+      <div class="crit-label">${c.label}</div>
+      <div>${c.text}</div>
+    </div>
+  `).join("");
+  const starRow = (name, val) => `
+    <div class="stars" data-field="${name}">
+      ${[1,2,3,4,5].map(n => `<div class="star${val>=n?' selected':''}" data-val="${n}">${n}</div>`).join("")}
+    </div>`;
+  mainEl.innerHTML = `
+    <div class="card">
+      <div class="rubric-title">${r.title}</div>
+      <div class="rubric-context">${r.context}</div>
+      ${critHtml}
+      <div class="rating-block">
+        <div class="rating-label">${PROMPT_LABELS[0]}</div>
+        ${starRow("clarity", s.clarity)}
+        <div class="rating-label">${PROMPT_LABELS[1]}</div>
+        ${starRow("action", s.action)}
+        <div class="rating-label">${PROMPT_LABELS[2]}</div>
+        ${starRow("spatial", s.spatial)}
+        <div class="rating-label" style="margin-top:8px;">One line you'd steal for your own rubric:</div>
+        <textarea id="steal" placeholder="e.g., 'Name on the Work — I want this on my speaking rubric too.'">${s.steal||""}</textarea>
+      </div>
+      <div class="nav">
+        <button class="ghost" id="prev" ${state.idx===0?"disabled":""}>← Back</button>
+        <button id="next">${state.idx===RUBRICS.length-1?"Finish":"Next →"}</button>
+      </div>
+    </div>
+  `;
+  document.querySelectorAll(".stars").forEach(row => {
+    const field = row.dataset.field;
+    row.querySelectorAll(".star").forEach(star => {
+      star.addEventListener("click", () => {
+        state.scores[state.idx][field] = parseInt(star.dataset.val);
+        renderRubric();
+      });
+    });
+  });
+  document.getElementById("steal").addEventListener("input", e => {
+    state.scores[state.idx].steal = e.target.value;
+  });
+  document.getElementById("prev").addEventListener("click", () => {
+    if(state.idx>0){ state.idx--; renderProgress(); renderRubric(); }
+  });
+  document.getElementById("next").addEventListener("click", () => {
+    if(state.idx<RUBRICS.length-1){ state.idx++; renderProgress(); renderRubric(); }
+    else { renderSummary(); }
+  });
+}
+
+function renderSummary(){
+  const stealItems = state.scores
+    .map((s,i) => ({text: s.steal.trim(), rubric: RUBRICS[i].title}))
+    .filter(x => x.text);
+  const stealHtml = stealItems.length
+    ? stealItems.map(x => `<div class="steal-item"><div>${escapeHtml(x.text)}</div><div class="from">from ${x.rubric}</div></div>`).join("")
+    : `<div class="steal-item" style="color:var(--muted);font-style:italic;">You didn't note anything to steal. Go back and try again — this is the point of the activity.</div>`;
+  const stealPlain = stealItems.map(x => `• ${x.text} (from ${x.rubric})`).join("\n");
+  progressEl.innerHTML = "";
+  mainEl.innerHTML = `
+    <div class="summary">
+      <h2>Your Steal List</h2>
+      <p>These are the lines you'd carry into your own rubric. Copy them and paste into the Franken-Rubric page next.</p>
+      <div class="steal-list">
+        <h3>Ready to paste</h3>
+        ${stealHtml}
+      </div>
+      <button class="copy-btn" id="copy">Copy Steal List</button>
+      <textarea class="hidden" id="plain">${escapeHtml(stealPlain)}</textarea>
+    </div>
+  `;
+  document.getElementById("copy").addEventListener("click", () => {
+    const t = document.getElementById("plain");
+    t.classList.remove("hidden");
+    t.select();
+    document.execCommand("copy");
+    t.classList.add("hidden");
+    document.getElementById("copy").textContent = "Copied ✓";
+  });
+}
+
+function escapeHtml(s){return (s||"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+renderProgress();
+renderRubric();
+</script>
+</body>
+</html>
